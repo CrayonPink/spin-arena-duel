@@ -166,7 +166,7 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
     <p id="resultChallengeNote" class="challenge-note" hidden>도전과제는 게임이 종료될 때까지 유지되며, 새로운 게임을 시작하면 무작위로 제공됩니다</p>
     <button id="rematch" class="primary">다시하기</button>
   </div>
-  <span class="version">v0.88</span>
+  <span class="version">v0.87</span>
   <div id="itemGuide" class="control-guide" hidden>
     <div class="tutorial-copy">
       <strong>얻은 아이템은 이 곳에 보관됩니다.</strong>
@@ -558,27 +558,22 @@ function playerCanReachItem(player, dash, item) {
 
 function chooseEnemyAction(player, enemy, playerDash, weakSideMove, opponentDistance) {
   const nearby = opponentDistance < DODGE_MIN_DISTANCE;
-  const canDodge = winStreak >= 1 && !nearby;
-  const canPredict = winStreak >= 2 && weakSideMove;
-  const canUseItems = winStreak >= 3;
-  const contestItem = canUseItems && Boolean(round.fieldItem);
-  const heldItem = canUseItems ? enemy.item : null;
-  if (heldItem === 'A' && opponentDistance <= BLAST_RANGE) return {dash:null, item:'A'};
-  const canHeal = heldItem === 'B' && enemy.hp < MAX_HP;
+  if (enemy.item === 'A' && opponentDistance <= BLAST_RANGE) return {dash:null, item:'A'};
+  const canHeal = enemy.item === 'B' && enemy.hp < MAX_HP;
   if (canHeal && !playerPathReachesEnemy(player, enemy, playerDash)) return {dash:null, item:'B'};
 
   const choices = ['attack'];
-  if (contestItem) {
+  if (round.fieldItem) {
     choices.push('pickup');
-  } else if (canDodge) {
+  } else if (!nearby) {
     choices.push('dodge');
   }
   if (canHeal) choices.push('B');
   const action = choices[Math.floor(Math.random() * choices.length)];
   if (action === 'B') return {dash:null, item:'B'};
-  const useProtection = heldItem === 'C' && action === 'attack' && !nearby;
-  const useSturdy = heldItem === 'D' && (action === 'attack' || (nearby && player.item));
-  const item = useProtection || useSturdy ? heldItem : null;
+  const useProtection = enemy.item === 'C' && action === 'attack' && !nearby;
+  const useSturdy = enemy.item === 'D' && (action === 'attack' || (nearby && player.item));
+  const item = useProtection || useSturdy ? enemy.item : null;
   if (action === 'pickup') {
     const fieldItem = round.fieldItem;
     const {x, y} = fieldItem;
@@ -594,7 +589,7 @@ function chooseEnemyAction(player, enemy, playerDash, weakSideMove, opponentDist
   }
   const move = action === 'dodge'
     ? {tactic:'dodge', power:random(.05, .23), preferredSide:Math.random() < .5 ? -1 : 1}
-    : {tactic:contestItem || (canPredict && Math.random() >= .5) ? 'lead' : 'headOn', power:random(.6, .95)};
+    : {tactic:round.fieldItem || (weakSideMove && Math.random() >= .5) ? 'lead' : 'headOn', power:random(.6, .95)};
   return {move, item};
 }
 
